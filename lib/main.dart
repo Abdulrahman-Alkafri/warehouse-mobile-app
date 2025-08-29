@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'theme/app_theme.dart';
@@ -38,21 +39,53 @@ class MyApp extends ConsumerWidget {
   }
 }
 
-class AuthWrapper extends ConsumerWidget {
+class AuthWrapper extends ConsumerStatefulWidget {
   const AuthWrapper({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AuthWrapper> createState() => _AuthWrapperState();
+}
+
+class _AuthWrapperState extends ConsumerState<AuthWrapper> {
+  static const platform = MethodChannel('com.example.hello_world/auth');
+
+  @override
+  void initState() {
+    super.initState();
+    print('🚀 AuthWrapper initialized');
+    _setupMethodChannel();
+  }
+
+  void _setupMethodChannel() {
+    platform.setMethodCallHandler((MethodCall call) async {
+      print('📱 Method channel called: ${call.method}');
+      
+      if (call.method == 'authCallbackComplete') {
+        print('🎉 Auth callback completion signal received from Android');
+        // Trigger the special deep link callback handling
+        await ref.read(authProvider.notifier).handleDeepLinkCallback();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     
+    // Debug logging
+    print('Auth State - Loading: ${authState.isLoading}, Authenticated: ${authState.isAuthenticated}, User: ${authState.user?.name}, Error: ${authState.error}');
+    
     if (authState.isLoading) {
+      print('Showing splash screen - loading');
       return const SplashScreen();
     }
     
     if (authState.isAuthenticated && authState.user != null) {
+      print('Showing dashboard - authenticated with user: ${authState.user!.name}');
       return const DashboardScreen();
     }
     
+    print('Showing splash screen - not authenticated');
     return const SplashScreen();
   }
 }

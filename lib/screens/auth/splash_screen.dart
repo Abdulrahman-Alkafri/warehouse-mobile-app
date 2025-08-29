@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -15,6 +16,53 @@ class SplashScreen extends ConsumerStatefulWidget {
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
   bool _isLoading = false;
+  Timer? _fallbackTimer;
+
+  @override
+  void dispose() {
+    _fallbackTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startFallbackTimer() {
+    print('⏰ Starting fallback timer (15 seconds)...');
+    _fallbackTimer?.cancel();
+    _fallbackTimer = Timer(const Duration(seconds: 15), () {
+      if (mounted && _isLoading) {
+        print('⚠️ Fallback timer triggered - authentication taking too long');
+        ref.read(authProvider.notifier).clearError();
+        setState(() => _isLoading = false);
+        _showFallbackDialog();
+      }
+    });
+  }
+
+  void _showFallbackDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Authentication Taking Too Long'),
+        content: const Text(
+          'The sign-in process is taking longer than expected. '
+          'This might be due to a network issue or Auth0 configuration problem. '
+          'Would you like to try again?'
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _handleLogin();
+            },
+            child: const Text('Try Again'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -117,10 +165,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 flex: 1,
                 child: Container(
                   padding: const EdgeInsets.all(32),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      // Configuration Check
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        // Configuration Check
                       if (!Auth0Config.isConfigured) ...[
                         Container(
                           padding: const EdgeInsets.all(16),
@@ -158,86 +207,88 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                         const SizedBox(height: 24),
                       ],
                       
-                      // Login Button
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: ElevatedButton(
-                          onPressed: (_isLoading || !Auth0Config.isConfigured) ? null : _handleLogin,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppTheme.primaryBlue,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            elevation: 8,
-                            shadowColor: Colors.black26,
-                          ),
-                          child: _isLoading
-                            ? const SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppTheme.primaryBlue,
-                                ),
-                              )
-                            : Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.login, size: 24),
-                                  const SizedBox(width: 12),
-                                  Text(
-                                    Auth0Config.isConfigured 
-                                      ? 'Sign In with Auth0'
-                                      : 'Configure Auth0 First',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
+                        // Login Button
+                        SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: ElevatedButton(
+                            onPressed: (_isLoading || !Auth0Config.isConfigured) ? null : _handleLogin,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: AppTheme.primaryBlue,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
                               ),
-                        ),
-                      ).animate()
-                        .fadeIn(duration: 600.ms, delay: 800.ms)
-                        .slideY(begin: 0.3, end: 0)
-                        .scale(begin: const Offset(0.8, 0.8), end: const Offset(1.0, 1.0)),
-                      
-                      const SizedBox(height: 24),
-                      
-                      // Footer text
-                      Text(
-                        'Secure authentication powered by Auth0',
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          color: Colors.white.withOpacity(0.7),
-                        ),
-                      ).animate()
-                        .fadeIn(duration: 600.ms, delay: 1000.ms),
-                        
-                      if (authState.error != null) ...[
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.red.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.red.withOpacity(0.3)),
-                          ),
-                          child: Text(
-                            authState.error!,
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              color: Colors.red,
+                              elevation: 8,
+                              shadowColor: Colors.black26,
                             ),
-                            textAlign: TextAlign.center,
+                            child: _isLoading
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppTheme.primaryBlue,
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.login, size: 24),
+                                    const SizedBox(width: 12),
+                                  
+                                    Text(
+                                      Auth0Config.isConfigured 
+                                        ? 'Sign In with Auth0'
+                                        : 'Configure Auth0 First',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                           ),
                         ).animate()
-                          .fadeIn(duration: 400.ms)
-                          .shake(duration: 500.ms),
+                          .fadeIn(duration: 600.ms, delay: 800.ms)
+                          .slideY(begin: 0.3, end: 0)
+                          .scale(begin: const Offset(0.8, 0.8), end: const Offset(1.0, 1.0)),
+                        
+                        const SizedBox(height: 24),
+                        
+                        // Footer text
+                        Text(
+                          'Secure authentication powered by Auth0',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: Colors.white.withOpacity(0.7),
+                          ),
+                        ).animate()
+                          .fadeIn(duration: 600.ms, delay: 1000.ms),
+                          
+                        if (authState.error != null) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.red.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.red.withOpacity(0.3)),
+                            ),
+                            child: Text(
+                              authState.error!,
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                color: Colors.red,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ).animate()
+                            .fadeIn(duration: 400.ms)
+                            .shake(duration: 500.ms),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -249,15 +300,22 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   }
 
   Future<void> _handleLogin() async {
+    print('🚀 Starting login process...');
     setState(() => _isLoading = true);
+    _startFallbackTimer();
     
     try {
       await ref.read(authProvider.notifier).login();
+      print('✅ Login completed successfully');
+      // Navigation is handled automatically by AuthWrapper - no manual navigation needed
     } catch (e) {
+      print('❌ Login error: $e');
       // Error is handled in the auth provider and will be displayed in UI
     } finally {
+      _fallbackTimer?.cancel();
       if (mounted) {
         setState(() => _isLoading = false);
+        print('🏁 Login process finished');
       }
     }
   }

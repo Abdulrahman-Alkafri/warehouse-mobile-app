@@ -34,8 +34,8 @@ android {
         versionName = flutter.versionName
         
         manifestPlaceholders += mapOf(
-            "auth0Domain" to auth0Domain,
-            "auth0Scheme" to auth0Scheme
+            "auth0Domain" to "callback",
+            "auth0Scheme" to "com.example.hello-world"
         )
     }
 
