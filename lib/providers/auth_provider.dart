@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:auth0_flutter/auth0_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -441,6 +440,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
     
     return 'PICKER'; // Default role
+  }
+  
+  // 🚀 DEMO MODE - Set a demo user to bypass authentication
+  void setDemoUser(UserModel demoUser) {
+    print('🎯 Setting demo user: ${demoUser.name} (${demoUser.role})');
+    state = state.copyWith(
+      isLoading: false,
+      isAuthenticated: true,
+      user: demoUser,
+      error: null,
+    );
   }
 }
 

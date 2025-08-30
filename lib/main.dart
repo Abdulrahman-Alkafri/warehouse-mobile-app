@@ -7,6 +7,8 @@ import 'providers/theme_provider.dart';
 import 'providers/auth_provider.dart';
 import 'screens/home/dashboard_screen.dart';
 import 'screens/auth/splash_screen.dart';
+import 'config/auth0_config.dart';
+import 'models/user_model.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -71,6 +73,27 @@ class _AuthWrapperState extends ConsumerState<AuthWrapper> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
+    
+    // 🚀 DEMO MODE - Bypass authentication completely
+    if (Auth0Config.demoMode) {
+      print('🎯 DEMO MODE ACTIVE - Bypassing authentication!');
+      // Create a demo user for the dashboard
+      final demoUser = UserModel(
+        id: 'demo-user-123',
+        email: 'demo@warehouse.app',
+        name: 'Demo User',
+        role: 'MANAGER', // You can change this role as needed
+      );
+      
+      // Force set demo user in auth state if not already set
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!authState.isAuthenticated || authState.user?.id != 'demo-user-123') {
+          ref.read(authProvider.notifier).setDemoUser(demoUser);
+        }
+      });
+      
+      return const DashboardScreen();
+    }
     
     // Debug logging
     print('Auth State - Loading: ${authState.isLoading}, Authenticated: ${authState.isAuthenticated}, User: ${authState.user?.name}, Error: ${authState.error}');

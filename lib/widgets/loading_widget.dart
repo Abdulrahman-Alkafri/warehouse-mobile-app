@@ -49,7 +49,7 @@ class LoadingWidget extends StatelessWidget {
           ],
           
           // Loading indicator
-          Container(
+          SizedBox(
             width: 40,
             height: 40,
             child: CircularProgressIndicator(

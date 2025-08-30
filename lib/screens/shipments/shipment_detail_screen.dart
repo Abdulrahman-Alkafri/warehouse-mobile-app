@@ -248,7 +248,7 @@ class ShipmentDetailScreen extends StatelessWidget {
               .animate(delay: (600 + index * 100).ms)
               .fadeIn(duration: 600.ms)
               .slideY(begin: 0.3, end: 0);
-        }).toList(),
+        }),
       ],
     );
   }
